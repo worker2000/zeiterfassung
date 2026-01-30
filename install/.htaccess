@@ -1,0 +1,19 @@
+# Zeiterfassung Install Directory
+# Sicherheitseinstellungen
+
+# Nur PHP-Dateien und CSS erlauben
+<FilesMatch "^(?!index\.php|install\.css).*$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order Allow,Deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Directory Listing deaktivieren
+Options -Indexes
+
+# PHP-Fehler nicht anzeigen (Sicherheit)
+php_flag display_errors off

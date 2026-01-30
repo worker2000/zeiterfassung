@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="description" content="Zeiterfassung App mit Timer, Office/Homeoffice Tracking und Übersichten">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Zeiterfassung">
+
+    <title>Zeiterfassung</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="assets/css/style.css?v=29.0">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loadingScreen" class="screen active" style="display: block;">
+        <div class="loading-container">
+            <div class="loading-spinner"></div>
+            <h2 class="loading-text">Zeiterfassung</h2>
+            <p class="loading-subtext">Wird geladen...</p>
+        </div>
+    </div>
+
+    <!-- Login Screen -->
+    <div id="loginScreen" class="screen" style="display: none;">
+        <div class="login-container">
+            <div class="login-box">
+                <h1>Zeiterfassung</h1>
+                <p class="subtitle">Melden Sie sich an</p>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="username">Benutzername oder E-Mail</label>
+                        <input type="text" id="username" name="username" required autofocus>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="password">Passwort</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Anmelden</button>
+
+                    <div id="loginError" class="error-message" style="display: none;"></div>
+                </form>
+
+                <div class="login-footer">
+                    <p>Noch kein Konto? <a href="#" id="showRegisterLink">Jetzt registrieren</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Register Screen -->
+    <div id="registerScreen" class="screen" style="display: none;">
+        <div class="login-container">
+            <div class="login-box">
+                <h1>Registrierung</h1>
+                <p class="subtitle">Erstellen Sie Ihr Konto</p>
+
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="reg_username">Benutzername</label>
+                        <input type="text" id="reg_username" name="username" required minlength="3">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg_email">E-Mail</label>
+                        <input type="email" id="reg_email" name="email" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg_fullname">Vollständiger Name</label>
+                        <input type="text" id="reg_fullname" name="full_name" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg_password">Passwort</label>
+                        <input type="password" id="reg_password" name="password" required minlength="6">
+                        <small>Mindestens 6 Zeichen</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="reg_password_confirm">Passwort bestätigen</label>
+                        <input type="password" id="reg_password_confirm" name="password_confirm" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Registrieren</button>
+
+                    <div id="registerError" class="error-message" style="display: none;"></div>
+                    <div id="registerSuccess" class="success-message" style="display: none;"></div>
+                </form>
+
+                <div class="login-footer">
+                    <p>Bereits ein Konto? <a href="#" id="showLoginLink">Zur Anmeldung</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App Screen -->
+    <div id="appScreen" class="screen" style="display: none;">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand">Zeiterfassung</div>
+                <div class="nav-user">
+                    <button id="installBtn" class="btn btn-small" style="display: none;">
+                        📱 Als App installieren
+                    </button>
+                    <button id="darkModeToggle" class="btn btn-small" title="Dark Mode umschalten">
+                        🌙
+                    </button>
+                    <span id="userFullName"></span>
+                    <button id="profileBtn" class="btn btn-small" onclick="openProfileModal()" title="Profil bearbeiten">
+                        👤 Profil
+                    </button>
+                    <button id="logoutBtn" class="btn btn-small">Abmelden</button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="container">
+            <!-- Timer Section -->
+            <div class="card timer-card">
+                <h2>Zeiterfassung</h2>
+
+                <!-- Timer nicht aktiv -->
+                <div id="timerInactive" class="timer-section">
+                    <div class="timer-display inactive">
+                        <div class="timer-time">00:00:00</div>
+                        <div class="timer-status">Bereit zum Starten</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Arbeitsort</label>
+                        <div class="location-selector">
+                            <label class="location-option">
+                                <input type="radio" name="location" value="office" checked>
+                                <span class="location-label">
+                                    <span class="location-icon">🏢</span>
+                                    Office
+                                </span>
+                            </label>
+                            <label class="location-option">
+                                <input type="radio" name="location" value="homeoffice">
+                                <span class="location-label">
+                                    <span class="location-icon">🏠</span>
+                                    Homeoffice
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="startNotes">Notizen (optional)</label>
+                        <textarea id="startNotes" rows="2" placeholder="Was werden Sie heute arbeiten?"></textarea>
+                    </div>
+
+                    <button id="startBtn" class="btn btn-success btn-large">
+                        ▶ Timer starten
+                    </button>
+                </div>
+
+                <!-- Timer aktiv -->
+                <div id="timerActive" class="timer-section" style="display: none;">
+                    <div class="timer-display active">
+                        <div class="timer-time" id="runningTime">00:00:00</div>
+                        <div class="timer-status">
+                            <span class="pulse-dot"></span>
+                            Timer läuft
+                        </div>
+                    </div>
+
+                    <!-- Pausenzeit-Anzeige -->
+                    <div id="pauseDuration" class="pause-duration" style="display: none;">
+                        <div class="pause-icon">⏸</div>
+                        <div class="pause-text">
+                            <div class="pause-label">Pausenzeit</div>
+                            <div class="pause-time" id="pauseTime">00:00:00</div>
+                        </div>
+                    </div>
+
+                    <div class="running-info">
+                        <div class="info-row">
+                            <span class="info-label">Gestartet:</span>
+                            <span id="startedAt">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Arbeitsort:</span>
+                            <span id="runningLocation">-</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Dauer (Normal):</span>
+                            <span id="durationNormal">0h 0m</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="info-label">Dauer (Dezimal):</span>
+                            <span id="durationDecimal">0.00h</span>
+                        </div>
+                    </div>
+
+                    <div class="timer-buttons">
+                        <button id="pauseBtn" class="btn btn-warning btn-large" style="display:none;">
+                            ⏸ Pause
+                        </button>
+                        <button id="stopBtn" class="btn btn-danger btn-large">
+                            ■ Timer stoppen
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="overview">Übersicht</button>
+                <button class="tab-btn" data-tab="week">Woche</button>
+                <button class="tab-btn" data-tab="month">Monat</button>
+                <button class="tab-btn" data-tab="year">Jahr</button>
+                <button class="tab-btn" data-tab="vacation">Urlaub</button>
+                <button class="tab-btn" data-tab="holidays">Feiertage</button>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="tab-content active" id="overviewTab">
+                <!-- Überstundenkonto -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Überstundenkonto</h2>
+                        <button class="btn btn-small" onclick="openSettingsModal()">⚙️ Einstellungen</button>
+                    </div>
+                    <div id="overtimeStats" class="overtime-grid">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+
+                <!-- Überstunden-Trend -->
+                <div class="card">
+                    <h2>Überstunden-Trend (letzte 30 Tage)</h2>
+                    <div class="chart-container" style="position: relative; height: 250px;">
+                        <canvas id="overtimeChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2>Letzte Einträge</h2>
+                    <div id="recentEntries" class="entries-list">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="weekTab">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Wochenübersicht</h2>
+                        <button class="btn btn-small" onclick="exportData('week', 'csv')">CSV Export</button>
+                        <button class="btn btn-small" onclick="exportData('week', 'pdf')">PDF Export</button>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 300px; margin-bottom: 30px;">
+                        <canvas id="weekChart"></canvas>
+                    </div>
+                    <div id="weekStats" class="stats-container">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="monthTab">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Monatsübersicht</h2>
+                        <button class="btn btn-small" onclick="exportData('month', 'csv')">CSV Export</button>
+                        <button class="btn btn-small" onclick="exportData('month', 'pdf')">PDF Export</button>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 300px; margin-bottom: 30px;">
+                        <canvas id="monthChart"></canvas>
+                    </div>
+                    <div id="monthStats" class="stats-container">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="yearTab">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Jahresübersicht</h2>
+                        <button class="btn btn-small" onclick="exportData('year', 'csv')">CSV Export</button>
+                        <button class="btn btn-small" onclick="exportData('year', 'pdf')">PDF Export</button>
+                    </div>
+                    <div class="chart-container" style="position: relative; height: 300px; margin-bottom: 30px;">
+                        <canvas id="yearChart"></canvas>
+                    </div>
+                    <div id="yearStats" class="stats-container">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="vacationTab">
+                <!-- Urlaubsanspruch -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Urlaubsanspruch <span id="vacationYear">2025</span></h2>
+                        <button class="btn btn-small" onclick="openVacationEntitlementModal()">⚙️ Anspruch anpassen</button>
+                    </div>
+                    <div id="vacationEntitlement" class="vacation-entitlement-grid">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+
+                <!-- Überstundenguthaben -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Überstundenguthaben</h2>
+                    </div>
+                    <div id="overtimeBalance" class="overtime-balance-grid">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+
+                <!-- Urlaub beantragen -->
+                <div class="card">
+                    <h2>Urlaub/Abwesenheit beantragen</h2>
+                    <form id="vacationRequestForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="absenceType">Typ</label>
+                                <select id="absenceType" required>
+                                    <option value="vacation">Urlaub</option>
+                                    <option value="sick">Krankheit</option>
+                                    <option value="overtime_reduction">Überstundenabbau</option>
+                                    <option value="other">Sonstiges</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="absenceStartDate">Von</label>
+                                <input type="date" id="absenceStartDate" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="absenceEndDate">Bis</label>
+                                <input type="date" id="absenceEndDate" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="absenceReason">Grund (optional)</label>
+                            <input type="text" id="absenceReason" placeholder="z.B. Familienurlaub">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="absenceNotes">Notizen (optional)</label>
+                            <textarea id="absenceNotes" rows="2" placeholder="Zusätzliche Informationen"></textarea>
+                        </div>
+
+                        <div id="vacationRequestError" class="error-message" style="display: none;"></div>
+
+                        <button type="submit" class="btn btn-primary">Beantragen</button>
+                    </form>
+                </div>
+
+                <!-- Meine Abwesenheiten -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Meine Abwesenheiten <span id="absencesYear">2025</span></h2>
+                    </div>
+                    <div id="absencesList" class="absences-list">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feiertage Tab -->
+            <div class="tab-content" id="holidaysTab">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Feiertage <span id="holidaysYear">2025</span></h2>
+                        <div>
+                            <select id="holidayYearSelect" class="btn btn-small" onchange="if(typeof changeHolidayYear === 'function') changeHolidayYear(this.value)">
+                                <option value="2024">2024</option>
+                                <option value="2025" selected>2025</option>
+                                <option value="2026">2026</option>
+                                <option value="2027">2027</option>
+                            </select>
+                            <select id="holidayStateSelect" class="btn btn-small" onchange="if(typeof loadHolidays === 'function') loadHolidays()">
+                                <option value="">Bundesweit</option>
+                                <option value="BW">Baden-Württemberg</option>
+                                <option value="BY">Bayern</option>
+                                <option value="BE">Berlin</option>
+                                <option value="BB">Brandenburg</option>
+                                <option value="HB">Bremen</option>
+                                <option value="HH">Hamburg</option>
+                                <option value="HE">Hessen</option>
+                                <option value="MV">Mecklenburg-Vorpommern</option>
+                                <option value="NI">Niedersachsen</option>
+                                <option value="NW">Nordrhein-Westfalen</option>
+                                <option value="RP">Rheinland-Pfalz</option>
+                                <option value="SL">Saarland</option>
+                                <option value="SN">Sachsen</option>
+                                <option value="ST">Sachsen-Anhalt</option>
+                                <option value="SH">Schleswig-Holstein</option>
+                                <option value="TH">Thüringen</option>
+                            </select>
+                            <button class="btn btn-primary btn-small" onclick="if(typeof openAddHolidayModal === 'function') openAddHolidayModal()">+ Feiertag hinzufügen</button>
+                        </div>
+                    </div>
+                    <div id="holidaysList" class="holidays-list">
+                        <div class="loading">Lädt...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer"></div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeDeleteModal()"></div>
+        <div class="modal-content">
+            <h3>Eintrag löschen</h3>
+            <p>Bitte geben Sie zur Sicherheit Ihr Passwort ein:</p>
+
+            <div class="form-group">
+                <label for="deletePassword">Passwort</label>
+                <input type="password" id="deletePassword" placeholder="Ihr Passwort" autofocus>
+            </div>
+
+            <div id="deleteModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="confirmDelete()" class="btn btn-danger">Löschen</button>
+                <button onclick="closeDeleteModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Entry Modal -->
+    <div id="editModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeEditModal()"></div>
+        <div class="modal-content">
+            <h3>Zeiteintrag bearbeiten</h3>
+
+            <div class="form-group">
+                <label for="editStartDate">Startdatum</label>
+                <input type="date" id="editStartDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="editStartTime">Startzeit</label>
+                <input type="time" id="editStartTime" required>
+            </div>
+
+            <div class="form-group">
+                <label for="editEndDate">Enddatum</label>
+                <input type="date" id="editEndDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="editEndTime">Endzeit</label>
+                <input type="time" id="editEndTime" required>
+            </div>
+
+            <div class="form-group">
+                <label for="editNotes">Notizen</label>
+                <textarea id="editNotes" rows="3" placeholder="Optional"></textarea>
+            </div>
+
+            <!-- Pausen-Verwaltung -->
+            <div class="form-group">
+                <label>Pausen</label>
+                <div id="editBreaksList" class="edit-breaks-list">
+                    <!-- Wird dynamisch gefüllt -->
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Neue Pause hinzufügen</label>
+                <div class="break-input-row">
+                    <div class="break-input-group">
+                        <label for="editBreakStart">Von</label>
+                        <input type="time" id="editBreakStart">
+                    </div>
+                    <div class="break-input-group">
+                        <label for="editBreakEnd">Bis</label>
+                        <input type="time" id="editBreakEnd">
+                    </div>
+                    <div class="break-input-group">
+                        <label for="editBreakDuration">Dauer</label>
+                        <input type="text" id="editBreakDuration" readonly placeholder="0 Min">
+                    </div>
+                    <button type="button" onclick="addBreakToEdit()" class="btn btn-small">+ Hinzufügen</button>
+                </div>
+            </div>
+
+            <div id="editModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="confirmEdit()" class="btn btn-primary">Speichern</button>
+                <button onclick="closeEditModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeSettingsModal()"></div>
+        <div class="modal-content">
+            <h3>Sollarbeitszeit einstellen</h3>
+
+            <div class="form-group">
+                <label for="targetHoursPerDay">Sollarbeitszeit pro Tag (Stunden)</label>
+                <input type="number" id="targetHoursPerDay" min="0" max="24" step="0.25" value="8.00" required>
+                <small>Standard: 8 Stunden</small>
+            </div>
+
+            <div class="form-group">
+                <label for="targetHoursPerWeek">Sollarbeitszeit pro Woche (Stunden)</label>
+                <input type="number" id="targetHoursPerWeek" min="0" max="168" step="0.25" value="40.00" required>
+                <small>Standard: 40 Stunden</small>
+            </div>
+
+            <div id="settingsModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #ddd;">
+                <button onclick="forceUpdateApp()" class="btn btn-warning" style="width: 100%;">🔄 App aktualisieren (Cache leeren)</button>
+                <small style="display: block; margin-top: 8px; color: #666;">Klicken Sie hier, wenn die App nicht die neueste Version lädt</small>
+            </div>
+
+            <div class="modal-buttons">
+                <button onclick="saveSettings()" class="btn btn-primary">Speichern</button>
+                <button onclick="closeSettingsModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vacation Entitlement Modal -->
+    <div id="vacationEntitlementModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeVacationEntitlementModal()"></div>
+        <div class="modal-content">
+            <h3>Urlaubsanspruch anpassen</h3>
+
+            <div class="form-group">
+                <label for="vacationEntitlementYear">Jahr</label>
+                <input type="number" id="vacationEntitlementYear" min="2000" max="2100" value="2025" required>
+            </div>
+
+            <div class="form-group">
+                <label for="vacationTotalDays">Gesamtanspruch (Tage)</label>
+                <input type="number" id="vacationTotalDays" min="0" max="365" step="0.5" value="30.0" required>
+                <small>Standard: 30 Tage</small>
+            </div>
+
+            <div id="vacationEntitlementModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="saveVacationEntitlement()" class="btn btn-primary">Speichern</button>
+                <button onclick="closeVacationEntitlementModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Absence Modal -->
+    <div id="deleteAbsenceModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeDeleteAbsenceModal()"></div>
+        <div class="modal-content">
+            <h3>Abwesenheit löschen</h3>
+            <p>Möchten Sie diese Abwesenheit wirklich löschen?</p>
+
+            <div id="deleteAbsenceModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="confirmDeleteAbsence()" class="btn btn-danger">Löschen</button>
+                <button onclick="closeDeleteAbsenceModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Holiday Modal -->
+    <div id="holidayModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeHolidayModal()"></div>
+        <div class="modal-content">
+            <h3 id="holidayModalTitle">Feiertag hinzufügen</h3>
+
+            <div class="form-group">
+                <label for="holidayName">Name</label>
+                <input type="text" id="holidayName" placeholder="z.B. Neujahr" required>
+            </div>
+
+            <div class="form-group">
+                <label for="holidayDate">Datum</label>
+                <input type="date" id="holidayDate" required>
+            </div>
+
+            <div class="form-group">
+                <label for="holidayState">Bundesland</label>
+                <select id="holidayState">
+                    <option value="">Bundesweit</option>
+                    <option value="BW">Baden-Württemberg</option>
+                    <option value="BY">Bayern</option>
+                    <option value="BE">Berlin</option>
+                    <option value="BB">Brandenburg</option>
+                    <option value="HB">Bremen</option>
+                    <option value="HH">Hamburg</option>
+                    <option value="HE">Hessen</option>
+                    <option value="MV">Mecklenburg-Vorpommern</option>
+                    <option value="NI">Niedersachsen</option>
+                    <option value="NW">Nordrhein-Westfalen</option>
+                    <option value="RP">Rheinland-Pfalz</option>
+                    <option value="SL">Saarland</option>
+                    <option value="SN">Sachsen</option>
+                    <option value="ST">Sachsen-Anhalt</option>
+                    <option value="SH">Schleswig-Holstein</option>
+                    <option value="TH">Thüringen</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="holidayRecurring">
+                    Jährlich wiederkehrend
+                </label>
+            </div>
+
+            <div id="holidayModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="saveHoliday()" class="btn btn-primary">Speichern</button>
+                <button onclick="closeHolidayModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Holiday Modal -->
+    <div id="deleteHolidayModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeDeleteHolidayModal()"></div>
+        <div class="modal-content">
+            <h3>Feiertag löschen</h3>
+            <p>Möchten Sie diesen Feiertag wirklich löschen?</p>
+
+            <div id="deleteHolidayModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="confirmDeleteHoliday()" class="btn btn-danger">Löschen</button>
+                <button onclick="closeDeleteHolidayModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div id="profileModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeProfileModal()"></div>
+        <div class="modal-content" style="max-width: 500px;">
+            <h3>Profil bearbeiten</h3>
+
+            <div class="form-group">
+                <label for="profileFullName">Name</label>
+                <input type="text" id="profileFullName" required>
+            </div>
+
+            <div class="form-group">
+                <label for="profileEmail">E-Mail</label>
+                <input type="email" id="profileEmail" required>
+            </div>
+
+            <div class="form-group">
+                <label for="profileState">Bundesland (für Feiertage)</label>
+                <select id="profileState">
+                    <option value="">-- Kein Bundesland ausgewählt --</option>
+                    <option value="BW">Baden-Württemberg</option>
+                    <option value="BY">Bayern</option>
+                    <option value="BE">Berlin</option>
+                    <option value="BB">Brandenburg</option>
+                    <option value="HB">Bremen</option>
+                    <option value="HH">Hamburg</option>
+                    <option value="HE">Hessen</option>
+                    <option value="MV">Mecklenburg-Vorpommern</option>
+                    <option value="NI">Niedersachsen</option>
+                    <option value="NW">Nordrhein-Westfalen</option>
+                    <option value="RP">Rheinland-Pfalz</option>
+                    <option value="SL">Saarland</option>
+                    <option value="SN">Sachsen</option>
+                    <option value="ST">Sachsen-Anhalt</option>
+                    <option value="SH">Schleswig-Holstein</option>
+                    <option value="TH">Thüringen</option>
+                </select>
+                <small>Wird für die Berechnung der Urlaubstage verwendet</small>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid #ddd;">
+
+            <h4 style="margin-bottom: 15px;">Passwort ändern (optional)</h4>
+
+            <div class="form-group">
+                <label for="profileCurrentPassword">Aktuelles Passwort</label>
+                <input type="password" id="profileCurrentPassword" autocomplete="current-password">
+            </div>
+
+            <div class="form-group">
+                <label for="profileNewPassword">Neues Passwort</label>
+                <input type="password" id="profileNewPassword" autocomplete="new-password">
+            </div>
+
+            <div id="profileModalError" class="error-message" style="display: none; margin-top: 15px;"></div>
+
+            <div class="modal-buttons">
+                <button onclick="saveProfile()" class="btn btn-primary">Speichern</button>
+                <button onclick="closeProfileModal()" class="btn">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fallback Script - zeigt Login nach 1 Sekunde an, falls Hauptscript nicht lädt -->
+    <script>
+        setTimeout(function() {
+            // Prüfe ob die showLogin Funktion existiert
+            if (typeof showLogin !== 'function') {
+                // Hauptscript hat nicht geladen, manuelle Screen-Umschaltung
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('loginScreen').style.display = 'block';
+                document.getElementById('appScreen').style.display = 'none';
+            }
+        }, 1000);
+    </script>
+
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/zeiterfassung/service-worker.js')
+                    .then(registration => {
+                        console.log('Service Worker registered:', registration.scope);
+                    })
+                    .catch(error => {
+                        console.log('Service Worker registration failed:', error);
+                    });
+            });
+        }
+    </script>
+
+    <script src="assets/js/chart.min.js"></script>
+    <script src="assets/js/app.js?v=35.0"></script>
+</body>
+</html>

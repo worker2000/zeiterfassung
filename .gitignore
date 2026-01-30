@@ -1,0 +1,61 @@
+# Konfigurationsdateien mit sensiblen Daten
+config/database.php
+
+# Installation Lock-Datei
+install/installed.lock
+
+# IDE und Editor Dateien
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporäre Dateien
+tmp/
+temp/
+cache/
+
+# Backup-Dateien
+*.bak
+*.backup
+*.sql.gz
+
+# Environment Dateien
+.env
+.env.local
+.env.*.local
+
+# Node modules (falls vorhanden)
+node_modules/
+
+# Vendor (falls Composer verwendet wird)
+vendor/
+
+# Uploads (benutzerspezifisch)
+uploads/
+
+# Claude/AI Einstellungen
+.claude/
+
+# Test und Debug Dateien
+test.html
+debug.html
+output.txt
+
+# Archiv-Dateien
+*.tar.gz
+*.tgz
+*.tgz.*
+
+# Migrations- und Generierungs-Skripte
+migrate_*.php
+generate-*.php
+install.php
+dl.php
